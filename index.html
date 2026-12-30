@@ -137,6 +137,7 @@ button:focus-visible{outline:3px solid var(--pylon);outline-offset:2px}
   #menu{position:absolute;left:0;top:0;bottom:0;width:430px;background:var(--deep);padding:20px 28px;overflow:auto;z-index:4;display:flex;flex-direction:column;gap:8px}
   #menu h1{font-size:62px;font-weight:800;line-height:.95;white-space:nowrap;display:flex;align-items:baseline;gap:12px}#menu h1 small{font-size:23px;font-weight:600;color:var(--dim)}
   #menu p{color:var(--dim)}.pg{display:flex;flex-direction:column;gap:10px}.pg h2{font-size:34px;font-weight:800;line-height:1}
+  #ac{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;border-top:2px solid var(--deep2);padding-top:12px}#ac b{font-size:19px}#ac p{font-size:14px;line-height:1.35}#ac button{padding:4px 12px;font-size:16px}#rec .line,#rec .go{padding:6px 18px}#rec td,#rec th{border-color:var(--deep2)}#rec .last{max-width:680px}#rec .last td{text-align:left}#rcName{font:600 18px 'Saira Condensed',sans-serif;background:var(--chalk);color:var(--ink);border:0;border-radius:6px;padding:8px 12px;min-height:44px;width:220px;margin-left:10px}#rec h3+p,#rec .cols p,#rcT>p{color:var(--dim)}
   .mode{text-align:left;background:var(--deep2);padding:16px 20px;min-height:92px;line-height:1.15}.mode b{display:block;font-size:36px;font-weight:800;line-height:1.05}.mode span{font:400 16px/1.3 Saira,sans-serif;color:var(--dim)}.mode:first-of-type{background:var(--pylon);color:#1c0d02}.mode:first-of-type span{color:#3a1a04}.mode:not(:disabled):hover{outline:3px solid var(--chalk)}.mode:disabled{background:#060d09;color:#5d6d63;opacity:1}.mode:disabled span{color:#5d6d63}
   .team p{text-align:center;font-size:14px;color:rgba(255,255,255,.85)!important}.team.his{grid-template-columns:minmax(0,1fr)}#menu #pg-pvp .go{flex:none;padding:10px;min-height:54px}.or{text-align:center}.join{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px}#lkIn{font:800 26px 'Saira Condensed',sans-serif;letter-spacing:.12em;text-transform:uppercase;border:2px solid var(--dim);border-radius:6px;background:#0c1d13;color:var(--chalk);padding:4px 14px;min-height:50px;width:100%}#lkC{font-size:58px;font-weight:800;letter-spacing:.1em;line-height:1.1;text-align:center;background:var(--chalk);color:var(--ink);border-radius:6px;padding:6px}#lkMsg{min-height:1.5em;color:var(--chalk)!important}.row2{display:flex;gap:8px}.row2 button{flex:1}
   .team{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;background:var(--c);border-radius:6px;padding:8px 4px}
@@ -162,6 +163,8 @@ button:focus-visible{outline:3px solid var(--pylon);outline-offset:2px}
       <button class="mode" data-go="solo"><b>Solo</b><span>Play the computer, practice, and draw your own plays</span></button>
       <button class="mode" data-go="pvp"><b>PvP</b><span>Play a friend on another computer</span></button>
       <button class="mode" disabled><b>Franchise</b><span>Not open yet</span></button>
+      <button class="line" id="bRec">My record and save file</button>
+      <div id="ac"><div><b id="acWho" role="status"></b><p id="acSay"></p></div><button class="line" id="acIn" hidden>Sign in with Google</button><button class="line" id="acOut" hidden>Sign out</button></div>
     </div>
     <div id="pg-pvp" class="pg" hidden><h2>PvP</h2>
       <div class="team" id="lkMine"><button data-d="0" aria-label="Previous team">‹</button><div><h3></h3><p>Your team</p></div><button data-d="1" aria-label="Next team">›</button></div>
@@ -192,6 +195,13 @@ button:focus-visible{outline:3px solid var(--pylon);outline-offset:2px}
   .list div button{width:100%;font-size:15px;background:#dfe5d8;color:var(--ink)}.list div button[aria-pressed=true]{background:#1f5a37;color:#fff}
   #where{color:var(--dim);font-size:15px}
   </style>
+  <section id="rec" class="full" hidden aria-label="My record and save file">
+    <header><h2>My record</h2><button class="line" id="rcBack">Back</button></header>
+    <p><label>Name your friends see<input id="rcName" maxlength="18" autocomplete="off"></label></p>
+    <div id="rcT"></div>
+    <h3>Save file</h3><p>Everything in this browser in one file: your plays, call sheet, record and the game in progress. Keep it as a backup, or load it on another computer.</p>
+    <div class="row" style="margin-top:12px"><button class="line" id="rcSave">Download my save</button><button class="line" id="rcLoad">Load a save file</button><input type="file" id="rcFile" accept=".json,application/json" hidden></div><p id="rcSay" role="status" style="min-height:1.5em;margin-top:8px"></p>
+  </section>
   <section id="book" class="full" hidden aria-label="Playbook">
     <header><h2>Playbook</h2><button class="go" id="bNew">New play</button><button class="line" id="bArr">Arrange call sheet</button><button class="line" id="bBookBack">Back</button></header>
     <p id="nOn"></p><p id="where"></p>
@@ -2196,7 +2206,7 @@ addEventListener('keydown', e => {
   if (open('setup')) { if (c === 'Escape') { e.preventDefault(); $('setX').click(); } return; }
   if (open('arr') || open('dep')) { if (c === 'Escape') { e.preventDefault(); open('arr') ? Sheet.close() : closeDepth(); } return; }
   if (c === 'Escape') { if (open('edit')) return; if (open('book')) return closeBook(); if (!demo && !open('final')) pause(net ? !open('help') : !paused); else if (open('help')) $('help').hidden = true; return; }
-  if (open('help') || open('final') || open('setup') || open('menu') || open('book') || open('edit') || open('scout') || open('ten') || open('learn') || open('fr')) return;
+  if (open('help') || open('final') || open('setup') || open('menu') || open('book') || open('edit') || open('scout') || open('ten') || open('learn') || open('rec')) return;
   if (c === 'KeyT' && !e.repeat && !paused && (net ? askTimeout() : timeout(hum(0) ? 0 : 1))) return;
   if (c === 'KeyV') return nextView(); if (c === 'KeyC' && prac && !prac.design && !prac.script && !paused) return prac.film ? stopFilm() : pracSheet();
   if (open('calls')) return e.target.tagName === 'SELECT' ? undefined : navCards(e);
@@ -2257,7 +2267,7 @@ function start(isDemo, saved, tag) {
   tch = null; $('coach').hidden = true;
   demo = isDemo; prac = null; document.body.classList.remove('practice'); $('bCall').hidden = true; if (!demo) audio();
   if (saved) g = saved;
-  else { g = E.newGame({ teams: isDemo && net ? conf.t.map(i => E.TEAMS[i]) : teamsNow(), qlen: isDemo ? 180 : conf.qlen }); g.wx = isDemo ? { k: 'clear', w: 0 } : E.forecast(conf.wx); if (tag) g.fr = tag; } Roster.ensure(g);
+  else { g = E.newGame({ teams: isDemo && net ? conf.t.map(i => E.TEAMS[i]) : teamsNow(), qlen: isDemo ? 180 : conf.qlen }); g.wx = isDemo ? { k: 'clear', w: 0 } : E.forecast(conf.wx); if (tag) g.fr = tag; if (!isDemo) g.gid = rid(); } Roster.ensure(g);
   P = pose = fly = meter = null; crew = ref = null; $('arr').hidden = $('dep').hidden = true; tv(null); off = null; cam = null; paused = false; held.clear(); hit.clear();
   $('menu').hidden = !demo; $('book').hidden = $('edit').hidden = $('scout').hidden = $('ten').hidden = $('learn').hidden = true; $('tools').hidden = demo; $('final').hidden = $('help').hidden = true; $('calls').hidden = true;
   if (net && !demo) hostBegin(); setFlip(); hud(); banner(''); hint(''); showHint(''); setView(); wxChip();
@@ -2278,7 +2288,7 @@ function next() {
   gather(); if (!prac) pend = null; banner(''); hint(''); tv(null); P = null; pose = null; fly = null; const was = flip; setFlip(); if (was !== flip) { if (crew && pcrew === g.q) After.turn(crew); else if (crew && crew.length) crew = null; if (ref) After.turn([ref]); } hud();
   if (!g.drv || g.drv.t !== g.poss) g.drv = { t: g.poss, ball: g.ball, n: 0, top: g.stats[g.poss].top };
   if (g.phase === 'over') { if (demo) return start(true); return final(); }
-  if (!demo && !net) store.set('save', { g, conf: { players: conf.players, diff: conf.diff, qlen: conf.qlen } });
+  if (!demo && !net) keepGame({ g, conf: { players: conf.players, diff: conf.diff, qlen: conf.qlen } });
   if (g.phase === 'pat') {
     if (hum(g.poss)) return choosePat();
     if (E.wantsTwo(g)) goTwo(); else return kickScene('fg');
@@ -2320,7 +2330,7 @@ function betweenPlays(dt) {
 let sheetSide = 'O';
 /* a timeout, from the sheet or with T at any moment between plays */
 function timeout(t) {
-  if (demo || prac || !g.run || g.to[t] <= 0 || !hum(t) || !['say', 'gather', 'call'].includes(scr)) return false; g.to[t]--; stopClock(); playClock(true); sfx('whistle'); hud(); if (scr === 'call') { if (net) { resheet(); note(`Timeout, ${g.teams[t].name}`); } else if (!$('calls').hidden) callSheet(sheetSide); } else { $('banner').querySelector('p').textContent = `Timeout, ${g.teams[t].name}. ${g.to[t]} left.`; if (net) note(`Timeout, ${g.teams[t].name}`); if (scr === 'gather') $('banner').hidden = true; } return true;
+  if (demo || prac || !g.run || g.to[t] <= 0 || !hum(t) || !['say', 'gather', 'call'].includes(scr)) return false; g.to[t]--; stopClock(); playClock(true); sfx('whistle'); hud(); if (scr === 'call') { if (net) { resheet(); toast(`Timeout, ${g.teams[t].name}`); } else if (!$('calls').hidden) callSheet(sheetSide); } else { $('banner').querySelector('p').textContent = `Timeout, ${g.teams[t].name}. ${g.to[t]} left.`; if (net) toast(`Timeout, ${g.teams[t].name}`); if (scr === 'gather') $('banner').hidden = true; } return true;
 }
 /* how fast you play between snaps: hurry up saves the clock, milking it burns it */
 const TEMPO = { normal: ['normal', 1], hurry: ['hurry up', .4], milk: ['milk the clock', 1.75] }, MOST = 38;       // nobody can use more than the play clock allows
@@ -2907,7 +2917,7 @@ function setupBits() {
 $('bSetup').onclick = () => { $('setup').hidden = false; menu(); $('setup').firstElementChild.scrollTop = $('setup').scrollTop = 0; $('setPre').firstElementChild.focus({ preventScroll: true }); }; $('setX').onclick = () => { $('setup').hidden = true; $('bSetup').focus(); };
 $('setPre').onclick = e => { const p = PRESET[e.target.closest('button')?.dataset.v]; if (p) { Object.assign(conf, p); save(); menu(); } };
 $('setup').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (!b) return; const [k, d] = b.dataset.step.split(','); if (k === 'q') conf.qlen = E.clamp(conf.qlen + d * 60, 60, 900); else conf.pclk = E.clamp((conf.pclk > 0 ? +conf.pclk : 35) + d * 5, 10, 60); save(); menu(); });
-const save = () => store.set('conf', net ? { ...conf, diff: net.diff } : conf);
+const save = () => { store.set('conf', net ? { ...conf, diff: net.diff } : conf); keepConf(); };
 const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 function menuBits() { for (const b of document.querySelectorAll('[data-k=view] button')) { b.setAttribute('aria-pressed', String(b.dataset.v === conf.view)); b.disabled = !has3D && b.dataset.v !== 'top'; } }
 function pause(v) { if (net) v = !open('help'); else paused = v; if (v && !net) hum0(); $('help').hidden = !v; $('helpT').textContent = v ? net ? 'The game is still running' : 'Paused' : 'Controls'; $('bQuit').textContent = net ? 'Leave the game' : 'Quit to menu'; $('bClose').textContent = v ? 'Keep playing' : 'Back'; $('bQuit').hidden = !v; held.clear(); if (v) $('bClose').focus(); else if (open('calls')) ($('calls').querySelector('.pick') || $('calls').querySelector('button')).focus(); }
@@ -2915,7 +2925,7 @@ function toMenu() { $('bAgain').hidden = false; if (net) return leaveNet(); $('b
 function resume(s) { if (s.g.ot && !s.g.ot.v) { s.g.ot = { n: s.g.ot.n, v: 2 }; s.g.clock = E.otLen(s.g); }   // a game saved under the old overtime rules
   Object.assign(conf, s.conf); if (s.g.fr) duo = s.g.teams; else { duo = null; conf.t = s.g.teams.map(t => Math.max(0, E.TEAMS.findIndex(q => q.ab === t.ab))); if (conf.t[0] === conf.t[1]) conf.t = [0, 1]; } start(false, s.g); size(); }
 function final() {
-  scr = 'final'; if (!net) store.set('save', null); const [a, b] = g.score, A = g.teams, s = g.stats, w = a > b ? 0 : 1, qs = g.ot ? 5 : 4;
+  scr = 'final'; if (!net) keepGame(null); addGame(); const [a, b] = g.score, A = g.teams, s = g.stats, w = a > b ? 0 : 1, qs = g.ot ? 5 : 4;
   const rows = [['Total yards', t => s[t].pass + s[t].rush], ['Passing yards', t => s[t].pass], ['Rushing yards', t => s[t].rush], ['Completions', t => `${s[t].pc} of ${s[t].pa}`], ['First downs', t => s[t].fd], ['Turnovers', t => s[t].to], ['Sacks made', t => s[t].sk], ['Time with the ball', t => mmss(s[t].top)]];
   $('final').querySelector('h2').textContent = a === b ? `Tied at ${a}` : `${A[w].name} win ${g.score[w]} to ${g.score[1 - w]}`;
   $('box').innerHTML = `<table><tr><th>By quarter</th>${[1, 2, 3, 4, 5].slice(0, qs).map(q => `<th>${q > 4 ? 'OT' : q}</th>`).join('')}<th>Total</th></tr>${[0, 1].map(t => `<tr><td>${A[t].name}</td>${g.byQ[t].slice(0, qs).map(n => `<td>${n}</td>`).join('')}<td><b>${g.score[t]}</b></td></tr>`).join('')}</table><br><table><tr><th>Team stats</th><th>${A[0].ab}</th><th>${A[1].ab}</th></tr>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1](0)}</td><td>${r[1](1)}</td></tr>`).join('')}</table>`;
@@ -2952,21 +2962,18 @@ const allPlays = () => [...book.mine, ...E.PLAYS];
 function sheetPlays() { const L = allPlays().filter(p => !book.off.includes(p.id)); return L.length ? L : E.PLAYS; }
 const local = () => store.set('book', book);
 let where = 'Saved in this browser.';
-function saved(t) { where = t; if (open('book')) $('where').textContent = t; }
-async function push(id, val) { local(); if (!col) return; try { const d = col.doc(id); val == null ? await d.delete() : await d.set({ json: JSON.stringify(val) }); saved('Saved to your account.'); } catch { saved('Saved in this browser. Your account could not be reached.'); } }
-(async () => {                               // keep the playbook in the player's own private space
-  try {
-    const u = await window.claude?.use?.('user'), db = await window.claude?.use?.('db'); if (!u || !db) return; const id = await u.id(); if (!id) return;
-    const c = db.collection('data/users/' + id); let first = true;
-    c.onSnapshot(s => {
-      if (s.metadata?.fromCache) return; const got = [], ids = new Set(); let off2 = null;
-      for (const d of s.docs) { try { const v = JSON.parse(d.data().json); if (d.id === 'sheet') off2 = v; else if (d.id === 'layout') { if (first || !open('arr')) Sheet.take(v); } else if (d.id === 'read') { if (v.best >= read.best) { read = Object.assign(read, v); store.set('read', read); } } else if (d.id === 'log') { if (first && JSON.stringify(v).length > JSON.stringify(log).length) { log = v; store.set('log', log); } } else if (d.id.startsWith('fr')) window.GP.fr?.(d.id, v); else if (d.id === 'scout') { const c = cleanSeen(v); for (const k in c) for (const s of ['d', 'o']) for (const id in c[k][s]) book4(k)[s][id] = Math.max(book4(k)[s][id] || 0, c[k][s][id]); store.set('scout', seen); } else { const q = clean(v); if (q) { got.push(q); ids.add(q.id); } } } catch {} }
+function saved(t) { where = t; if (open('book')) $('where').textContent = t; acDraw(); }
+async function push(id, val, at) { local(); if (!col) return; try { const d = col.doc(id); val == null ? await d.delete() : await d.set({ json: JSON.stringify(val), at: at || Date.now() }); saved('Saved to your account.'); } catch { saved('Saved in this browser. Your account could not be reached.'); } }
+/* keep everything in the player's own private space. c: his collection. Returns a way to stop */
+function keepWith(c) {
+  let first = true; return c.onSnapshot(s => {
+      if (s.metadata?.fromCache) return; const got = [], ids = new Set(), have = new Map(); let off2 = null;
+      for (const d of s.docs) { try { const raw = d.data(), v = JSON.parse(raw.json); have.set(d.id, +raw.at || 0); if (fromCloud(d.id, v, +raw.at || 0, first)) continue; if (d.id === 'sheet') off2 = v; else if (d.id === 'layout') { if (first || !open('arr')) Sheet.take(v); } else if (d.id === 'read') { if (v.best >= read.best) { read = Object.assign(read, v); store.set('read', read); } } else if (d.id === 'log') { if (first && JSON.stringify(v).length > JSON.stringify(log).length) { log = v; store.set('log', log); } } else if (d.id.startsWith('fr')) window.GP.fr?.(d.id, v); else if (d.id === 'scout') { const c = cleanSeen(v); for (const k in c) for (const s of ['d', 'o']) for (const id in c[k][s]) book4(k)[s][id] = Math.max(book4(k)[s][id] || 0, c[k][s][id]); store.set('scout', seen); } else { const q = clean(v); if (q) { got.push(q); ids.add(q.id); } } } catch {} }
       col = c; const extra = first ? book.mine.filter(p => !ids.has(p.id)) : []; const hadOff = book.off;
       book.mine = [...extra, ...got].sort((a, b) => a.id < b.id ? 1 : -1); if (Array.isArray(off2)) book.off = off2.map(String); local(); saved('Saved to your account.');
-      if (first) { first = false; for (const p of extra) push(p.id, p); if (!off2 && hadOff.length) push('sheet', hadOff); } if (open('book')) drawBook();
-    }, () => {});
-  } catch {}
-})();
+      if (first) { first = false; for (const p of extra) push(p.id, p); if (!off2 && hadOff.length) push('sheet', hadOff); firstSync(have); } if (open('book')) drawBook();
+    }, () => saved('Saved in this browser. Your account could not be reached.'));
+}
 Sheet.init({ load: () => store.get('layout'), keep: v => store.set('layout', v), save: v => { store.set('layout', v); push('layout', v); }, plays: () => sheetPlays(), all: () => allPlays(), esc, art: (s, p) => { const f = flip; flip = false; const h = s === 'O' ? playArt(p) : defArt(p); flip = f; return h; } }); Sheet.wire();
 $('bArr').onclick = () => { $('book').hidden = true; Sheet.openArrange('O', () => { $('book').hidden = false; drawBook(); }); };
 function openBook(game) { fromGame = !!game; if (game) { start(true); menu(); } $('menu').hidden = true; $('edit').hidden = true; $('book').hidden = false; drawBook(); }
@@ -3260,12 +3267,12 @@ let last = 0, acc = 0;
    The host's computer runs the whole game. The guest sends what he presses and picks; the host sends back everything the guest needs to draw
    the same play with his own camera, hints and call sheet. Two kinds of message: "sure" ones (the game, the play, sheets, sounds) and a
    picture sixty times a second, where only the newest matters. The guest shows it about 40 ms behind so that it runs smoothly. */
-const VER = 1, FK = ['x', 'y', 'vx', 'vy', 'f', 'run'], EX = ['stun', 'dive', 'juke', 'swat', 'bump', 'jam', 'imm', 'lunge', 'hang', 'rise'], EX2 = ['up', 'slide', 'move', 'kicker', 'holder', 'set', 'catch', 'carry'];
+const VER = 2, FK = ['x', 'y', 'vx', 'vy', 'f', 'run'], EX = ['stun', 'dive', 'juke', 'swat', 'bump', 'jam', 'imm', 'lunge', 'hang', 'rise'], EX2 = ['up', 'slide', 'move', 'kicker', 'holder', 'set', 'catch', 'carry'];
 const NOTP = new Set(['ps', 'ball', 'ev', 'car', 'ctrl', 'idle', 'mode', 'live', 'turn', 't', 'wind', 'think', 'runT', 'gone', 'hangs', 'asg', 'spot']), NOTM = new Set([...FK, ...EX, 'up', 'slide', 'move', 'em', 'spot', 'eng', 'gas', 'past', 'man', 'k', 'pedal', 'moved', 'dbl']), NOTG = new Set(['clock', 'runoff', 'used', 'spot', 'base', 'run']);
 const c2 = v => Math.round((v || 0) * 100), rnd3 = v => Math.round(v * 1000) / 1000;
 const packer = ps => { const m = new Map((ps || []).map((p, i) => [p, i])), f = (k, x) => x && typeof x === 'object' ? m.has(x) ? { $: m.get(x) } : x : typeof x === 'number' ? Number.isFinite(x) ? rnd3(x) : x > 0 ? 1e9 : -1e9 : x; return v => { const s = JSON.stringify(v, f); return s === undefined ? 'null' : s; }; };
 const unpack = (v, ps) => { if (!v || typeof v !== 'object') return v; if (v.$ != null) return ps[v.$] || null; for (const k in v) v[k] = unpack(v[k], ps); return v; };
-function note(t) { tell('note', t); const el = $('note'); el.textContent = t; el.hidden = false; clearTimeout(note.t); note.t = setTimeout(() => { el.hidden = true; }, 2600); }
+function toast(t) { tell('note', t); const el = $('note'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 2600); }
 const cmd = o => Net.send({ k: 'c', ...o });
 const askTimeout = () => guest() ? (cmd({ c: 'to' }), true) : timeout(net.me);
 const sideline = (k, i) => { if (guest()) { closeSheet(); return cmd({ c: 'sp', n: net.n, s: k, i }); } if (net) net.picks = null; k === 'fake' ? fake(i) : special(k); };
@@ -3289,7 +3296,7 @@ function pick(side, v) {
 /* nobody can hold the game up: a defense that is late gets the coach's call, and so does an offense with no play clock */
 function waiting(dt) {
   net.wait += dt; const k = net.askK, p = net.picks; if (k === 'pat') { if (net.wait > 30) { closeSheet(); kickScene('fg'); } return; } if (k === 'ko') { if (net.wait > 25) kickDeep(); return; } if (!p) return;
-  if (p.O && !p.D) { net.dw += dt; if (net.dw > 15 || pc != null && pc < 8 && net.dw > 3) { const t = other(g.poss); note(`${g.teams[t].name} ran out of time, so their coach picked`); pick('D', E.callDefense(g).id); } }
+  if (p.O && !p.D) { net.dw += dt; if (net.dw > 15 || pc != null && pc < 8 && net.dw > 3) { const t = other(g.poss); toast(`${g.teams[t].name} ran out of time, so their coach picked`); pick('D', E.callDefense(g).id); } }
   else if (!p.O && pc == null && net.wait > 60) { const c = E.callOffense(g); pick('O', { play: c.play || E.PLAYS[0], pers: g.pers[g.poss] }); }
 }
 function resheet() { if (guest()) { if (!$('calls').hidden && net.ask && /^[OD]$/.test(net.ask.w)) showSheet(net.ask.w); return; } sendG(1); Net.send({ k: 'resheet' }); if (net.picks && !$('calls').hidden) showSheet(own(g.poss) ? 'O' : 'D'); }
@@ -3324,7 +3331,7 @@ function netFrame() {
 }
 
 /* ----- the guest ----- */
-const UI = { sfx, speak, referee, banner, tv, note, words(h, p) { const b = $('banner'); b.querySelector('h2').textContent = h; b.querySelector('p').textContent = p; $('ref').hidden = true; b.hidden = false; } };
+const UI = { sfx, speak, referee, banner, tv, note: toast, words(h, p) { const b = $('banner'); b.querySelector('h2').textContent = h; b.querySelector('p').textContent = p; $('ref').hidden = true; b.hidden = false; } };
 function guestStart(m) {
   Object.assign(net, { on: 1, hold: false, me: 1, gv: 0, pid: m.pid, pv: 0, P: null, buf: [], off: null, cur: null, ask: null, n: 0, okMe: 0, mvT: 0 }); g = m.g; demo = false; prac = null; tch = null; P = pose = fly = meter = op = null; crew = ref = null; pc = null; off = null; cam = null; flagFx = null; scr = 'say'; T = 0; paused = false; held.clear(); hit.clear(); click = null; closeCover(); audio();
   document.body.classList.remove('practice'); for (const k of ['menu', 'coach', 'final', 'help', 'calls', 'arr', 'dep', 'react', 'bCall', 'setup']) $(k).hidden = true; $('tools').hidden = false; UI.tv(null); setFlip(); hud(); banner(''); showHint(''); setView(); wxChip(); size();
@@ -3392,9 +3399,9 @@ function go2(p) { page = p; for (const k of ['home', 'solo', 'pvp']) $('pg-' + k
 function lobby(msg) {
   const s = LK.state, on = s === 'on', h = Net.role === 'host'; if (msg != null) $('lkMsg').textContent = msg; $('lkFind').hidden = s !== 'off'; $('lkCode').hidden = !(s === 'host'); $('lkRoom').hidden = !on; $('lkStop').hidden = s === 'off'; $('lkStop').textContent = on ? 'Leave' : 'Cancel'; $('lkBack').hidden = s !== 'off';
   const m = E.TEAMS[LK.mine], el = $('lkMine'); el.style.setProperty('--c', m.c1); el.querySelector('h3').textContent = m.name; if (s === 'host') $('lkC').textContent = Net.code || '......';
-  if (on) { const q = LK.his == null ? null : E.TEAMS[LK.his], same = LK.his === LK.mine; $('lkHis').style.setProperty('--c', q ? q.c1 : '#1d3d2b'); $('lkHis').querySelector('h3').textContent = q ? q.name : 'Your friend'; $('lkLen').hidden = !h; $('lkGo').hidden = !h; $('lkGo').disabled = same || !q; $('lkMsg').textContent = same ? 'You both picked the same team. One of you needs to change.' : h ? 'You are both in. Start when you are ready.' : 'You are in. The host starts the game.'; }
+  if (on) { const q = LK.his == null ? null : E.TEAMS[LK.his], same = LK.his === LK.mine; $('lkHis').style.setProperty('--c', q ? q.c1 : '#1d3d2b'); $('lkHis').querySelector('h3').textContent = q ? q.name : 'Your friend'; { const v = versus(LK.pid); $('lkHis').querySelector('p').textContent = (LK.name || 'Your friend') + (v.n ? `. You are ${v.s} against this friend` : ''); } $('lkLen').hidden = !h; $('lkGo').hidden = !h; $('lkGo').disabled = same || !q; $('lkMsg').textContent = same ? 'You both picked the same team. One of you needs to change.' : h ? 'You are both in. Start when you are ready.' : 'You are in. The host starts the game.'; }
 }
-const hi = () => Net.send({ k: 'hi', v: VER, t: LK.mine });
+const hi = () => Net.send({ k: 'hi', v: VER, t: LK.mine, n: me2.n, p: me2.pid });
 const LINK = {
   code() { LK.state = 'host'; lobby('Waiting for your friend. Keep this page open.'); },
   open() {
@@ -3402,7 +3409,7 @@ const LINK = {
   },
   data(m) {
     if (!m) return; if (m.k === 'busy') { Net.stop(); LK.state = 'off'; return lobby('That game already has two players.'); }
-    if (m.k === 'hi') { if (m.v !== VER) { $('lkMsg').textContent = 'You have different versions of the game. Both of you should refresh the page.'; Net.stop(); LK.state = 'off'; lobby(); return; } const i = +m.t; LK.his = E.TEAMS[i] ? i : null; if (LK.state === 'on') lobby(); return; }
+    if (m.k === 'hi') { if (m.v !== VER) { $('lkMsg').textContent = 'You have different versions of the game. Both of you should refresh the page.'; Net.stop(); LK.state = 'off'; lobby(); return; } const i = +m.t; LK.his = E.TEAMS[i] ? i : null; LK.name = tidy(m.n); LK.pid = String(m.p || '').slice(0, 20); if (LK.state === 'on') lobby(); return; }
     if (m.k === 'start' && Net.role === 'guest') { if (!net) net = { role: 'guest', me: 1, diff: conf.diff }; conf.diff = 1; return fromHost(m); }
     if (m.k === 'leave') { LK.left = 1; return; } if (!net) return; if (net.role === 'guest') fromHost(m); else if (m.k === 'e') { if (net.q.length < 40 && m.e) net.q.push(m.e); } else if (m.k === 'c') fromGuest(m);
   },
@@ -3415,7 +3422,7 @@ const LINK = {
 };
 function again() { const c = Net.code; if (++tries > 12) return cover('Could not get back in', 'Ask the host if his game is still open, then join again from the menu.'); setTimeout(() => { if (net && net.role === 'guest' && net.hold) Net.join(c, LINK); }, 2500); }
 function rejoin() {                             // he is back: send him everything and carry on from here
-  const n = net.n, w = scr === 'call' ? net.askK : null; Object.assign(net, { gs: {}, gr: null, gv: 0, pr: null, ps: null, q: [], mv: {}, hold: false }); Net.send({ k: 'start', g, pid: net.pid }); sendG(1); if (w === 'play' && net.picks && !net.picks[g.poss === 1 ? 'O' : 'D']) Net.send({ k: 'ask', w: g.poss === 1 ? 'O' : 'D', n }); else if (w === 'pat' && g.poss === 1 || w === 'ko' && g.poss === 0) Net.send({ k: 'ask', w, n }); closeCover(); note('Your friend is back');
+  const n = net.n, w = scr === 'call' ? net.askK : null; Object.assign(net, { gs: {}, gr: null, gv: 0, pr: null, ps: null, q: [], mv: {}, hold: false }); Net.send({ k: 'start', g, pid: net.pid }); sendG(1); if (w === 'play' && net.picks && !net.picks[g.poss === 1 ? 'O' : 'D']) Net.send({ k: 'ask', w: g.poss === 1 ? 'O' : 'D', n }); else if (w === 'pat' && g.poss === 1 || w === 'ko' && g.poss === 0) Net.send({ k: 'ask', w, n }); closeCover(); toast('Your friend is back');
 }
 function cover(h, p) { $('cover').hidden = false; $('cover').querySelector('h2').textContent = h; $('cover').querySelector('p').textContent = p; }
 function closeCover() { $('cover').hidden = true; }
@@ -3432,6 +3439,80 @@ $('lkMine').onclick = e => { const b = e.target.closest('button'); if (!b) retur
 let keeper = null; try { keeper = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'], { type: 'text/javascript' }))); keeper.onmessage = () => { if (!document.hidden || !net || net.role !== 'host' || net.hold) return; const t = performance.now(); let d = Math.min(.1, (t - (keeper.t || t)) / 1000); keeper.t = t; acc += d; while (acc >= 1 / 60) { tick(1 / 60); acc -= 1 / 60; } netFrame(); }; document.addEventListener('visibilitychange', () => { keeper.t = performance.now(); held.clear(); }); } catch {}
 setInterval(() => { const on = net && net.on && Net.up; $('lag').hidden = !on; if (on) { $('lag').textContent = Net.rtt ? `${Net.rtt} ms${Net.how ? ', ' + Net.how : ''}` : ''; $('bPause').textContent = 'Menu'; } }, 1000);
 
+/* ---------- Your record: every finished game, newest first ---------- */
+const rid = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => (b % 36).toString(36)).join('');
+let rec2 = store.get('record') || []; if (!Array.isArray(rec2)) rec2 = [];
+let me2 = Object.assign({ pid: rid(), n: '' }, store.get('me') || {}); store.set('me', me2);
+const tidy = s => String(s || '').replace(/[<>&"']/g, '').replace(/\s+/g, ' ').trim().slice(0, 18);
+const okGame = r => r && typeof r === 'object' && typeof r.id === 'string' && Array.isArray(r.s) && r.s.length === 2 ? { id: r.id.slice(0, 40), at: +r.at || 0, k: r.k === 'pvp' ? 'pvp' : 'solo', d: +r.d || 0, s: r.s.map(n => +n || 0), t: String((r.t || [])[0] || '').slice(0, 4), o: String((r.t || [])[1] || r.o || '').slice(0, 4), n: tidy(r.n), p: String(r.p || '').slice(0, 20) } : null;
+rec2 = rec2.map(okGame).filter(Boolean);
+function addGame() {                            // called once by each player's own computer when a game ends
+  if (demo || prac || !g || !g.gid || g.fr || !net && conf.players !== 1 || rec2.some(r => r.id === g.gid)) return; const m = net ? net.me : 0;
+  rec2 = [{ id: g.gid, at: Date.now(), k: net ? 'pvp' : 'solo', d: net ? 1 : conf.diff, s: [g.score[m], g.score[1 - m]], t: g.teams[m].ab, o: g.teams[1 - m].ab, n: net ? LK.name || 'Friend' : '', p: net ? LK.pid || '' : '' }, ...rec2].slice(0, 800); store.set('record', rec2); push('record', rec2);
+}
+const wlt = L => { let w = 0, l = 0, t = 0; for (const r of L) r.s[0] > r.s[1] ? w++ : r.s[0] < r.s[1] ? l++ : t++; return { w, l, t, n: L.length, s: `${w}-${l}${t ? '-' + t : ''}`, pf: L.reduce((a, r) => a + r.s[0], 0), pa: L.reduce((a, r) => a + r.s[1], 0) }; };
+const versus = pid => wlt(rec2.filter(r => r.k === 'pvp' && r.p && r.p === pid));
+function drawRec() {
+  const S = rec2.filter(r => r.k === 'solo'), V = rec2.filter(r => r.k === 'pvp'), by = {}; for (const r of V) (by[r.p || r.n] ||= []).push(r); const row = (n, x) => `<tr><td>${n}</td><td>${x.s}</td><td>${x.n ? (x.pf / x.n).toFixed(1) : '-'}</td><td>${x.n ? (x.pa / x.n).toFixed(1) : '-'}</td></tr>`, head = a => `<tr><th>${a}</th><th>Record</th><th>Scored</th><th>Allowed</th></tr>`;
+  $('rcT').innerHTML = rec2.length ? `<div class="cols"><section><h3>Against friends</h3>${V.length ? `<table>${head('Friend')}${Object.values(by).map(L => row(esc(L[0].n || 'Friend'), wlt(L))).join('')}${row('<b>All friends</b>', wlt(V))}</table>` : '<p>No online games finished yet.</p>'}</section><section><h3>Against the computer</h3>${S.length ? `<table>${head('Level')}${[0, 1, 2].filter(d => S.some(r => r.d === d)).map(d => row(LV[d], wlt(S.filter(r => r.d === d)))).join('')}</table>` : '<p>No games finished yet.</p>'}</section></div><h3>Latest games</h3><table class="last">${rec2.slice(0, 20).map(r => `<tr><td>${new Date(r.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</td><td>${r.k === 'pvp' ? esc(r.n || 'Friend') : 'Computer, ' + LV[r.d]}</td><td>${esc(r.t)} ${r.s[0]}, ${esc(r.o)} ${r.s[1]}</td><td><b>${r.s[0] > r.s[1] ? 'Won' : r.s[0] < r.s[1] ? 'Lost' : 'Tied'}</b></td></tr>`).join('')}</table>` : '<p>Finish a game and it shows up here.</p>'; $('rcName').value = me2.n;
+}
+
+/* ---------- Accounts. Google signs the player in; Firebase keeps his things. These settings are public on purpose: the database rules
+   let each player open only his own folder. ---------- */
+const FB = { apiKey: 'AIzaSyBZWJJIgWvxpKl3QGeqyWqKhpTgF0hRzy4', authDomain: 'tackle-football-league.firebaseapp.com', projectId: 'tackle-football-league', storageBucket: 'tackle-football-league.firebasestorage.app', messagingSenderId: '298970949495', appId: '1:298970949495:web:80cf6c47655fa2ab31a372' }, FBV = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
+const KEEPS = ['conf', 'save', 'saveAt', 'confAt', 'book', 'layout', 'scout', 'read', 'log', 'record', 'me', 'nteam'];
+let user = null, off9 = null, fbState = 'load', acMsg = '';
+const inject = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); });
+function acDraw() {
+  const s = user ? `Signed in${user.displayName ? ' as ' + user.displayName.split(' ')[0] : ''}` : fbState === 'load' ? 'Checking your account...' : fbState === 'off' ? 'Accounts are not reachable right now' : 'Not signed in';
+  $('acWho').textContent = s; $('acSay').textContent = acMsg || (user ? where : 'Your progress is saved in this browser only.'); $('acIn').hidden = !!user || fbState !== 'on'; $('acOut').hidden = !user;
+}
+async function accounts() {
+  try { if (!window.firebase) { await inject(FBV + 'app-compat.js'); await Promise.all([inject(FBV + 'auth-compat.js'), inject(FBV + 'firestore-compat.js')]); } firebase.initializeApp(FB); fbState = 'on'; firebase.auth().onAuthStateChanged(u => { u ? signedIn(u) : signedOut(); }); } catch (e) { console.warn('accounts', e); fbState = 'off'; acDraw(); }
+}
+const SIGNERR = { 'auth/popup-closed-by-user': '', 'auth/cancelled-popup-request': '', 'auth/popup-blocked': 'Your browser blocked the sign-in window. Allow pop-ups for this page and try again.', 'auth/network-request-failed': 'Could not reach Google. Check your internet and try again.', 'auth/unauthorized-domain': 'This web address is not allowed to sign people in yet.' };
+function signIn() { acMsg = 'Finish signing in in the Google window.'; acDraw(); firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).then(() => { acMsg = ''; acDraw(); }, e => { acMsg = SIGNERR[e.code] ?? 'Sign-in did not work. Try again.'; acDraw(); }); }
+function signedOut() { if (off9) off9(); off9 = null; col = null; user = null; where = 'Saved in this browser.'; acDraw(); }
+const bag = () => { const o = {}; for (const k of KEEPS) { const v = store.get(k); if (v != null) o[k] = v; } return o; };
+function wear2(o) { for (const k of KEEPS) if (k !== 'conf') store.set(k, o[k] ?? null); if (o.conf) store.set('conf', o.conf); }
+function signedIn(u) {
+  const own9 = store.get('owner'); if (own9 && own9 !== u.uid) {     // someone else used this browser before: put his things aside and bring out this player's
+    if (!demo) return void setTimeout(() => { if (firebase.auth().currentUser === u) signedIn(u); }, 4000); store.set('stash-' + own9, bag()); wear2(store.get('stash-' + u.uid) || {}); store.set('stash-' + u.uid, null); store.set('owner', u.uid); return location.reload();
+  }
+  store.set('owner', u.uid); user = u; if (!me2.n) { me2.n = tidy((u.displayName || '').split(' ')[0]); store.set('me', me2); } where = 'Getting your progress...'; acMsg = ''; acDraw(); if (off9) off9(); off9 = keepWith(firebase.firestore().collection('users').doc(u.uid).collection('saves'));
+}
+/* the things that are not plays */
+function fromCloud(id, v, at, first) {
+  if (id === 'record') { if (Array.isArray(v)) { const m = new Map(); for (const r of [...rec2, ...v.map(okGame).filter(Boolean)]) if (!m.has(r.id)) m.set(r.id, r); const n = [...m.values()].sort((a, b) => b.at - a.at).slice(0, 800), grew = n.length > v.length; if (n.length !== rec2.length) { rec2 = n; store.set('record', rec2); if (!$('rec').hidden) drawRec(); } if (first && grew) push('record', rec2); } return true; }
+  if (id === 'me') { if (first && v && typeof v.pid === 'string') { me2 = { pid: v.pid.slice(0, 20), n: tidy(v.n) || me2.n }; store.set('me', me2); } return true; }
+  if (id === 'conf') { if (first && at > (store.get('confAt') || 0) && v && typeof v === 'object' && !net) { for (const k in v) if (k in conf && k !== 'players' && typeof v[k] === typeof conf[k]) conf[k] = v[k]; if (!Array.isArray(conf.t) || !conf.t.every(i => E.TEAMS[i]) || conf.t[0] === conf.t[1]) conf.t = [0, 1]; store.set('conf', conf); store.set('confAt', at); if (demo && !open('edit')) menu(); } return true; }
+  if (id === 'game') { if (first && at > (store.get('saveAt') || 0) && demo) { store.set('save', v && v.g && v.conf ? v : null); store.set('saveAt', at); menu(); } return true; } return false;
+}
+function firstSync(ids) { for (const [id, v, at] of [['record', rec2.length ? rec2 : null], ['me', me2], ['conf', conf, 'confAt'], ['game', store.get('save'), 'saveAt']]) if (v && (!ids.has(id) || at && (store.get(at) || 0) > ids.get(id))) push(id, v, at && store.get(at)); for (const [id, k] of [['layout', 'layout'], ['read', 'read'], ['scout', 'scout'], ['log', 'log']]) { const v = store.get(k); if (v && !ids.has(id)) push(id, v); } }
+/* the game in progress goes up at most every 20 seconds, and when the page is put away */
+let gmT = 0, gmDue = false; const gmPush = () => { clearTimeout(gmT); gmT = 0; if (gmDue && col) { gmDue = false; push('game', store.get('save') || { none: 1 }, store.get('saveAt')); } };
+function keepGame(v) { store.set('save', v); store.set('saveAt', Date.now()); gmDue = true; if (!v) return gmPush(); gmT ||= setTimeout(gmPush, 20000); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) gmPush(); }); addEventListener('pagehide', gmPush);
+let cfT = 0; const keepConf = () => { store.set('confAt', Date.now()); clearTimeout(cfT); cfT = setTimeout(() => push('conf', net ? { ...conf, diff: net.diff } : conf, store.get('confAt')), 3000); };
+
+/* ----- a save file: everything in this browser, in one file you can keep or move ----- */
+function saveFile() { const b = new Blob([JSON.stringify({ tfl: 1, at: new Date().toISOString(), data: bag() })], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `TFL save ${new Date().toLocaleDateString('en-CA')}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); $('rcSay').textContent = 'Your save file is in your downloads.'; }
+async function loadFile(f) {
+  const say2 = t => { $('rcSay').textContent = t; }; if (!f) return; let d; try { if (f.size > 4e6) throw 0; d = JSON.parse(await f.text()); if (d.tfl !== 1 || !d.data || typeof d.data !== 'object') throw 0; } catch { return say2('That is not a TFL save file.'); }
+  const v = d.data; let plays = 0, games = 0; const was = new Set(book.mine.map(p => p.id));
+  for (const p of (v.book && Array.isArray(v.book.mine) ? v.book.mine : []).map(clean).filter(Boolean)) { if (!was.has(p.id)) plays++; book.mine = [p, ...book.mine.filter(q => q.id !== p.id)]; push(p.id, p); }
+  if (v.book && Array.isArray(v.book.off) && !book.off.length) { book.off = v.book.off.map(String); push('sheet', book.off); } local();
+  if (v.layout && typeof v.layout === 'object') { store.set('layout', v.layout); try { Sheet.take(v.layout); push('layout', v.layout); } catch {} }
+  if (v.scout) { const c = cleanSeen(v.scout); for (const k in c) for (const s of ['d', 'o']) for (const id in c[k][s]) book4(k)[s][id] = Math.max(book4(k)[s][id] || 0, c[k][s][id]); store.set('scout', seen); push('scout', seen); }
+  if (v.read && +v.read.best >= read.best) { Object.assign(read, v.read); store.set('read', read); push('read', read); }
+  if (Array.isArray(v.record)) { const m = new Map(rec2.map(r => [r.id, r])); for (const r of v.record.map(okGame).filter(Boolean)) if (!m.has(r.id)) { m.set(r.id, r); games++; } rec2 = [...m.values()].sort((a, b) => b.at - a.at).slice(0, 800); store.set('record', rec2); push('record', rec2); }
+  if (v.save && v.save.g && v.save.conf && !store.get('save')) keepGame(v.save); drawRec(); menu(); say2(`Loaded: ${plays} new ${plays === 1 ? 'play' : 'plays'} and ${games} ${games === 1 ? 'game' : 'games'}.`);
+}
+$('acIn').onclick = signIn; $('acOut').onclick = () => { gmPush(); firebase.auth().signOut(); };
+$('bRec').onclick = () => { $('menu').hidden = true; $('rec').hidden = false; $('rcSay').textContent = ''; drawRec(); }; $('rcBack').onclick = () => { $('rec').hidden = true; $('menu').hidden = false; menu(); };
+$('rcName').onchange = e => { me2.n = tidy(e.target.value); e.target.value = me2.n; store.set('me', me2); push('me', me2); }; $('rcSave').onclick = saveFile; $('rcLoad').onclick = () => $('rcFile').click(); $('rcFile').onchange = e => { loadFile(e.target.files[0]); e.target.value = ''; };
+acDraw();
+
 const ro = new ResizeObserver(() => { size(); if (g) hud(); }); ro.observe(stage);
 document.fonts?.ready.then(() => off = null);
 function frame(t) {
@@ -3442,7 +3523,8 @@ function frame(t) {
 function boot(d) { menu(); if (d && d.ed) { start(true); openEditor(d.ed); } else if (d && d.g && d.conf) resume(d); else start(true); size(); requestAnimationFrame(frame); }
 const hot = window.claude?.hot; hot?.snapshot?.(() => open('edit') && ed ? { ed } : demo || prac || !g || g.phase === 'over' ? {} : store.get('save') || {});
 if (hot?.ready) hot.ready(boot); else boot(hot?.data);
-window.__game = { get net() { return net; }, LK, E, get s() { return { g, P, scr, demo, flip, conf, meter }; }, tick, draw };
+accounts();
+window.__game = { get rec() { return rec2; }, loadFile, bag, get net() { return net; }, LK, E, get s() { return { g, P, scr, demo, flip, conf, meter }; }, tick, draw };
 }
 
 </script>
